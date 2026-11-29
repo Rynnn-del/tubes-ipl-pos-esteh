@@ -5,6 +5,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TransaksiController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\StrukController;
+use App\Http\Controllers\MenuController;
+use App\Http\Controllers\StokBahanBakuController;
 
 // Arahkan halaman utama langsung ke /kasir (kalau belum login otomatis dilempar ke /login)
 Route::get('/', function () {
@@ -36,3 +38,9 @@ Route::middleware(['auth', 'role:Admin,Kasir'])->group(function () {
 Route::middleware(['auth', 'role:Admin'])->group(function () {
     // Contoh: Route::resource('/menu', MenuController::class);
 });
+
+// Route CRUD Menu
+Route::resource('menu', MenuController::class);
+
+// Route CRUD Stok
+Route::resource('stok', StokBahanBakuController::class);

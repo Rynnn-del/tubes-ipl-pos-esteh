@@ -8,6 +8,12 @@ class Menu extends Model
 {
     protected $table = 'menu';
     protected $primaryKey = 'id_menu';
+    protected $fillable = [
+        'nama_menu',
+        'kategori',
+        'harga',
+        'status_menu'
+    ];
     protected $guarded = [];
 
     public function detail_pesanan() {
