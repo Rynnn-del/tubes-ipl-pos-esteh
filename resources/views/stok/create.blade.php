@@ -81,7 +81,7 @@
 
         <label>Jumlah Stok</label>
         <input type="number" name="jumlah_stok"
-               min="0" step="0.01"
+               min="0" step="1"
                value="{{ old('jumlah_stok') }}" required>
 
         <label>Satuan</label>
@@ -91,7 +91,7 @@
 
         <label>Batas Minimum</label>
         <input type="number" name="batas_minimum"
-               min="0" step="0.01"
+               min="0" step="1"
                value="{{ old('batas_minimum') }}" required>
 
         <button type="submit">Simpan Stok</button>

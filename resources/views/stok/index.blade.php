@@ -96,9 +96,9 @@
                 <tr>
                     <td>{{ $loop->iteration }}</td>
                     <td>{{ $stok->nama_bahan }}</td>
-                    <td>{{ $stok->jumlah_stok }}</td>
+                    <td>{{ number_format($stok->jumlah_stok, 0, ',', '.') }}</td>
                     <td>{{ $stok->satuan }}</td>
-                    <td>{{ $stok->batas_minimum }}</td>
+                    <td>{{ number_format($stok->batas_minimum, 0, ',', '.') }}</td>
 
                     <td>
                         @if($stok->jumlah_stok <= $stok->batas_minimum)
