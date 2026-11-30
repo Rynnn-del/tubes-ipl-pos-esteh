@@ -5,6 +5,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TransaksiController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\StrukController;
+use App\Http\Controllers\MenuController;
+use App\Http\Controllers\StokBahanBakuController;
 
 // Halaman utama langsung ke layar pemesanan (tanpa login)
 Route::get('/', function () {
@@ -29,7 +31,9 @@ Route::post('/logout', [AuthController::class, 'logout'])
 
 // Rute Khusus Admin (Wajib Login)
 Route::middleware(['auth', 'role:Admin'])->group(function () {
-    Route::get('/laporan/transaksi', [LaporanController::class, 'transaksi'])->name('laporan.transaksi');
+Route::get('/laporan/transaksi', [LaporanController::class, 'transaksi'])->name('laporan.transaksi');
 
-    // Nanti Nabila & Alfa menaruh rute Admin (Menu, Stok, Dashboard) di dalam grup ini
+    // Route CRUD Menu & Stok (Nabila)
+    Route::resource('menu', MenuController::class);
+    Route::resource('stok', StokBahanBakuController::class);
 });
