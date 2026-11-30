@@ -13,33 +13,35 @@ use Illuminate\Support\Facades\Auth;
 
 class TransaksiController extends Controller
 {
-    // 1. Menampilkan halaman kasir (Mengambil data menu dari database)
     public function index()
     {
-        // Mengambil semua menu yang statusnya 'Tersedia'
         $menus = Menu::where('status_menu', 'Tersedia')->get();
-        
-        // Mengirim data menu ke halaman web (view) yang nanti dibuat Raziq/Alfa
-        return view('kasir.index', compact('menus')); 
+        return view('kasir.index', compact('menus'));
     }
 
-    // 2. Memproses ketika tombol "Bayar" diklik
     public function store(Request $request)
     {
-        // DB::beginTransaction digunakan agar jika ada error di tengah jalan, 
-        // data tidak jadi tersimpan (mencegah data setengah masuk).
+        if (empty($request->items)) {
+            return response()->json([
+                'status' => 'gagal',
+                'pesan' => 'Keranjang masih kosong, pilih minimal 1 minuman.'
+            ], 422);
+        }
+
+        $userId = Auth::id() ?? 2; // Jika pelanggan pesan tanpa login, pakai ID kasir default (2)
+
         DB::beginTransaction();
         try {
             // A. Buat Data Pesanan Baru
             $pesanan = Pesanan::create([
-                'id_pelanggan' => $request->id_pelanggan ?? 1, // Sementara default pelanggan 1
-                'id_user' => Auth::id(),      // Sementara default kasir (id: 2)
+                'id_pelanggan' => $request->id_pelanggan ?? 1,
+                'id_user' => $userId,
                 'tanggal_pesanan' => now(),
                 'status_pesanan' => 'Selesai',
                 'total_pesanan' => $request->total_harga
             ]);
 
-            // B. Simpan Detail Pesanan (Looping menu apa saja yang dibeli)
+            // B. Simpan Detail Pesanan
             foreach ($request->items as $item) {
                 DetailPesanan::create([
                     'id_pesanan' => $pesanan->id_pesanan,
@@ -53,9 +55,9 @@ class TransaksiController extends Controller
             // C. Catat ke Tabel Transaksi
             $transaksi = Transaksi::create([
                 'id_pesanan' => $pesanan->id_pesanan,
-                'id_user' => 2,
+                'id_user' => $userId,
                 'tanggal_transaksi' => now(),
-                'total_bayar' => $request->total_harga, // Pakai total_harga (tagihan), bukan nominal_bayar
+                'total_bayar' => $request->total_harga,
                 'status_transaksi' => 'Lunas'
             ]);
 
@@ -67,7 +69,7 @@ class TransaksiController extends Controller
                 'status_pembayaran' => 'Sukses'
             ]);
 
-            DB::commit(); // Simpan permanen ke database
+            DB::commit();
             return response()->json([
                 'status' => 'sukses',
                 'pesan' => 'Transaksi Berhasil Disimpan!',
@@ -75,8 +77,11 @@ class TransaksiController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            DB::rollback(); // Batalkan semua penulisan database jika error
-            return response()->json(['status' => 'gagal', 'pesan' => $e->getMessage()]);
+            DB::rollback();
+            return response()->json([
+                'status' => 'gagal',
+                'pesan' => $e->getMessage()
+            ], 500);
         }
     }
 }
