@@ -89,7 +89,7 @@
             </button>
         </div>
 
-        <form action="{{ url('/kasir/bayar') }}" method="POST" class="mt-4 space-y-4">
+        <form id="formTransaksi" class="mt-4 space-y-4">
             @csrf
 
             <div>
@@ -124,7 +124,7 @@
                 <label class="block text-xs font-medium text-slate-600 mb-1.5">Metode Pembayaran</label>
                 <div class="grid grid-cols-2 gap-2 text-sm">
                     <label class="flex items-center justify-center gap-2 border border-slate-300 rounded-lg py-2 cursor-pointer has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-700 font-medium">
-                        <input type="radio" name="metode_pembayaran" value="Tunai" checked class="accent-emerald-600">
+                        <input type="radio" name="metode_pembayaran" value="Cash" checked class="accent-emerald-600">
                         <span>Tunai</span>
                     </label>
                     <label class="flex items-center justify-center gap-2 border border-slate-300 rounded-lg py-2 cursor-pointer has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-700 font-medium">
@@ -285,5 +285,67 @@
             kartu.style.display = nama.includes(kataKunci) ? 'flex' : 'none';
         });
     }
+
+    id="btnProses"
+
+    document.getElementById('formTransaksi').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        if (keranjang.length === 0) {
+            alert('Pilih minimal 1 minuman terlebih dahulu.');
+            return;
+        }
+
+        const metode = document.querySelector('input[name="metode_pembayaran"]:checked').value;
+        let nominalBayar = parseInt(document.getElementById('uangBayar').value) || 0;
+
+        // Jika pilih QRIS, otomatis anggap uang pas sesuai total tagihan
+        if (metode === 'QRIS') {
+            nominalBayar = totalHarga;
+        } else if (nominalBayar < totalHarga) {
+            alert('Uang yang diterima masih kurang dari total bayar.');
+            return;
+        }
+
+        const btn = document.getElementById('btnProses');
+        btn.disabled = true;
+        btn.innerText = 'Memproses...';
+
+        try {
+            const response = await fetch("{{ route('kasir.bayar') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    total_harga: totalHarga,
+                    metode_pembayaran: metode,
+                    nominal_bayar: nominalBayar,
+                    items: keranjang.map(item => ({
+                        id_menu: item.id,
+                        jumlah: item.qty,
+                        harga: item.harga
+                    }))
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'sukses') {
+                window.location.href = `/struk/${data.id_transaksi}`;
+            } else {
+                alert('Gagal menyimpan transaksi: ' + data.pesan);
+                btn.disabled = false;
+                btn.innerText = 'Proses & Cetak Struk';
+            }
+        } catch (error) {
+            alert('Terjadi kesalahan koneksi ke server.');
+            btn.disabled = false;
+            btn.innerText = 'Proses & Cetak Struk';
+        }
+    });
+
 </script>
 @endsection

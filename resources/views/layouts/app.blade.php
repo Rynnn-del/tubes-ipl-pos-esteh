@@ -20,7 +20,7 @@
                 <nav class="p-4 space-y-1 text-sm font-medium">
                     <a href="{{ url('/kasir') }}"
                        class="block px-4 py-2.5 rounded-lg transition {{ request()->is('kasir*') || request()->is('pos*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
-                        Layar Kasir
+                        Layar Pemesanan
                     </a>
 
                     @if(Auth::check() && Auth::user()->role === 'Admin')
@@ -28,27 +28,33 @@
                            class="block px-4 py-2.5 rounded-lg transition {{ request()->is('menu*') || request()->is('stok*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
                             Menu &amp; Stok
                         </a>
+                        <a href="{{ url('/laporan/transaksi') }}"
+                           class="block px-4 py-2.5 rounded-lg transition {{ request()->is('laporan*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
+                            Laporan Penjualan
+                        </a>
                     @endif
-
-                    <a href="{{ url('/laporan/transaksi') }}"
-                       class="block px-4 py-2.5 rounded-lg transition {{ request()->is('laporan*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
-                        Laporan Penjualan
-                    </a>
                 </nav>
             </div>
 
             <div class="p-4 border-t border-slate-200 text-sm">
-                <div class="mb-3 px-2">
-                    <p class="font-semibold text-slate-800">{{ Auth::user()->nama ?? 'Kasir Shift 1' }}</p>
-                    <p class="text-xs text-slate-500">{{ Auth::user()->role ?? 'Kasir' }}</p>
-                </div>
-                <form action="{{ url('/logout') }}" method="POST">
-                    @csrf
-                    <button type="submit"
-                            class="w-full text-left px-4 py-2 rounded-lg text-red-600 hover:bg-red-50 font-medium transition cursor-pointer">
-                        Keluar
-                    </button>
-                </form>
+                @auth
+                    <div class="mb-3 px-2">
+                        <p class="font-semibold text-slate-800">{{ Auth::user()->nama }}</p>
+                        <p class="text-xs text-slate-500">{{ Auth::user()->role }}</p>
+                    </div>
+                    <form action="{{ url('/logout') }}" method="POST">
+                        @csrf
+                        <button type="submit"
+                                class="w-full text-left px-4 py-2 rounded-lg text-red-600 hover:bg-red-50 font-medium transition cursor-pointer">
+                            Keluar
+                        </button>
+                    </form>
+                @else
+                    <a href="{{ url('/login') }}"
+                       class="block w-full text-center px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium transition">
+                        Login Admin
+                    </a>
+                @endauth
             </div>
         </aside>
 
