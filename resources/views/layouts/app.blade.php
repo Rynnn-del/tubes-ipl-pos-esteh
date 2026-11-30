@@ -18,6 +18,10 @@
                 </div>
 
                 <nav class="p-4 space-y-1 text-sm font-medium">
+                    <a href="{{ route('admin.dashboard') }}"
+                       class="block px-4 py-2.5 rounded-lg transition {{ request()->is('admin/dashboard') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
+                        Dashboard
+                    </a>
                     <a href="{{ url('/menu') }}"
                        class="block px-4 py-2.5 rounded-lg transition {{ request()->is('menu*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
                         Kelola Menu
