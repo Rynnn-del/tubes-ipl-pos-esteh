@@ -1,228 +1,296 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Riwayat Transaksi - Es Teh</title>
+@extends('layouts.app')
 
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: Arial, sans-serif;
+@section('title', 'Laporan Penjualan - Es Teh Nusantara')
+
+@section('content')
+
+<style>
+    @media print {
+        aside,
+        .no-print {
+            display: none !important;
+        }
+
+        main {
+            padding: 0 !important;
+            overflow: visible !important;
         }
 
         body {
-            background: #f5f6fa;
-            color: #333;
-            padding: 30px;
+            background: white !important;
         }
 
-        .container {
-            max-width: 1200px;
-            margin: auto;
-        }
-
-        .header {
-            margin-bottom: 25px;
-        }
-
-        .header h1 {
-            color: #222;
-            margin-bottom: 8px;
-        }
-
-        .header p {
-            color: #777;
-        }
-
-        .summary {
-            display: flex;
-            gap: 20px;
-            margin-bottom: 25px;
-            flex-wrap: wrap;
-        }
-
-        .summary-card {
-            background: white;
-            padding: 22px;
-            border-radius: 10px;
-            flex: 1;
-            min-width: 200px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-        }
-
-        .summary-card p {
-            color: #777;
-            margin-bottom: 10px;
-        }
-
-        .summary-card h2 {
-            color: #d35400;
-        }
-
-        .table-container {
-            background: white;
-            padding: 22px;
-            border-radius: 10px;
-            overflow-x: auto;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-        }
-
-        .table-container h2 {
-            margin-bottom: 20px;
+        .print-area {
+            box-shadow: none !important;
+            border: 1px solid #ddd !important;
         }
 
         table {
-            width: 100%;
-            border-collapse: collapse;
-            min-width: 850px;
+            width: 100% !important;
         }
 
-        th, td {
-            padding: 14px;
-            text-align: left;
-            border-bottom: 1px solid #eee;
+        .print-title {
+            display: block !important;
         }
+    }
 
-        th {
-            background: #fff3e0;
-            color: #8a3b00;
-        }
+    .print-title {
+        display: none;
+    }
+</style>
 
-        .status {
-            background: #d4edda;
-            color: #155724;
-            padding: 5px 10px;
-            border-radius: 20px;
-            font-size: 12px;
-        }
+<div class="space-y-6">
 
-        .empty {
-            text-align: center;
-            padding: 30px;
-            color: #888;
-        }
+    {{-- Header --}}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <p class="text-sm font-semibold text-emerald-600">
+                PANEL ADMIN / LAPORAN
+            </p>
 
-        .back {
-            display: inline-block;
-            margin-bottom: 20px;
-            color: #d35400;
-            text-decoration: none;
-        }
-    </style>
-</head>
+            <h1 class="text-2xl font-bold text-slate-900 mt-1">
+                Laporan Penjualan
+            </h1>
 
-<body>
-<div class="container">
-
-    <a href="/kasir" class="back">← Kembali ke Kasir</a>
-
-    <div class="header">
-        <h1>Riwayat Transaksi</h1>
-        <p>Daftar seluruh transaksi penjualan Es Teh</p>
-    </div>
-
-    <div class="summary">
-        <div class="summary-card">
-            <p>Total Transaksi</p>
-            <h2>{{ $transaksis->count() }}</h2>
+            <p class="text-sm text-slate-500 mt-1">
+                Riwayat dan rekap transaksi penjualan Es Teh Nusantara.
+            </p>
         </div>
 
-        <div class="summary-card">
-            <p>Total Pendapatan</p>
-            <h2>Rp {{ number_format($transaksis->sum('total_bayar'), 0, ',', '.') }}</h2>
-        </div>
-    </div>
-
-    
-<div class="table-container">
-    <h2>Data Transaksi</h2>
-
-    <form action="{{ url('/laporan/transaksi') }}" method="GET"
-          style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:25px;">
-
-        <input
-            type="text"
-            name="keyword"
-            placeholder="Cari ID transaksi atau nama pelanggan..."
-            value="{{ request('keyword') }}"
-            style="padding:11px; border:1px solid #ddd; border-radius:6px; flex:2; min-width:200px;"
-        >
-
-        <input
-            type="date"
-            name="tanggal_awal"
-            value="{{ request('tanggal_awal') }}"
-            style="padding:11px; border:1px solid #ddd; border-radius:6px;"
-        >
-
-        <input
-            type="date"
-            name="tanggal_akhir"
-            value="{{ request('tanggal_akhir') }}"
-            style="padding:11px; border:1px solid #ddd; border-radius:6px;"
-        >
-
-        <button type="submit"
-                style="padding:11px 18px; background:#d35400; color:white; border:0; border-radius:6px; cursor:pointer;">
-            Cari
+        <button
+            type="button"
+            onclick="window.print()"
+            class="no-print inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 transition shadow-sm">
+            Cetak Laporan
         </button>
+    </div>
 
-        <a href="{{ url('/laporan/transaksi') }}"
-           style="padding:11px 18px; background:#eee; color:#333; border-radius:6px; text-decoration:none;">
-            Reset
-        </a>
-    </form>
+    {{-- Judul khusus saat dicetak --}}
+    <div class="print-title">
+        <h2 class="text-xl font-bold text-center">
+            LAPORAN PENJUALAN ES TEH NUSANTARA
+        </h2>
+        <p class="text-center text-sm text-slate-500 mt-1">
+            Dicetak pada {{ now()->format('d/m/Y H:i') }}
+        </p>
+    </div>
+
+    {{-- Ringkasan --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <p class="text-sm font-medium text-slate-500">
+                Total Transaksi
+            </p>
+
+            <h2 class="text-3xl font-bold text-emerald-600 mt-2">
+                {{ $transaksis->count() }}
+            </h2>
+
+            <p class="text-xs text-slate-400 mt-1">
+                Transaksi sesuai filter
+            </p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <p class="text-sm font-medium text-slate-500">
+                Total Pendapatan
+            </p>
+
+            <h2 class="text-3xl font-bold text-emerald-600 mt-2">
+                Rp {{ number_format($transaksis->sum('total_bayar'), 0, ',', '.') }}
+            </h2>
+
+            <p class="text-xs text-slate-400 mt-1">
+                Pendapatan sesuai filter
+            </p>
+        </div>
+
+    </div>
+
+    {{-- Filter --}}
+    <div class="no-print bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+
+        <div class="mb-4">
+            <h2 class="font-bold text-slate-800">
+                Filter Laporan
+            </h2>
+
+            <p class="text-sm text-slate-500 mt-1">
+                Cari transaksi berdasarkan ID, pelanggan, atau tanggal.
+            </p>
+        </div>
+
+        <form action="{{ url('/laporan/transaksi') }}" method="GET"
+              class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
+
+            <div class="xl:col-span-2">
+                <label class="block text-sm font-medium text-slate-700 mb-2">
+                    Pencarian
+                </label>
+
+                <input
+                    type="text"
+                    name="keyword"
+                    value="{{ request('keyword') }}"
+                    placeholder="ID transaksi atau nama pelanggan"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-2">
+                    Tanggal Awal
+                </label>
+
+                <input
+                    type="date"
+                    name="tanggal_awal"
+                    value="{{ request('tanggal_awal') }}"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-2">
+                    Tanggal Akhir
+                </label>
+
+                <input
+                    type="date"
+                    name="tanggal_akhir"
+                    value="{{ request('tanggal_akhir') }}"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+
+            <div class="flex items-end gap-2">
+                <button
+                    type="submit"
+                    class="flex-1 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 transition">
+                    Cari
+                </button>
+
+                <a
+                    href="{{ url('/laporan/transaksi') }}"
+                    class="rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-200 transition">
+                    Reset
+                </a>
+            </div>
 
         </form>
 
-    <table>
-        <thead>
-            <tr>
-                <th>No</th>
-                <th>ID Transaksi</th>
-                <th>Tanggal</th>
-                <th>Pelanggan</th>
-                <th>Kasir</th>
-                <th>Metode Pembayaran</th>
-                <th>Total Bayar</th>
-                <th>Status</th>
-                <th>Aksi</th>
-            </tr>
-        </thead>
+        <p class="text-xs text-slate-400 mt-3">
+            Tips: Untuk laporan harian, isi tanggal awal dan tanggal akhir dengan tanggal yang sama.
+        </p>
 
-        <tbody>
-            @forelse ($transaksis as $index => $transaksi)
-                <tr>
-                    <td>{{ $index + 1 }}</td>
-                    <td>{{ $transaksi->id_transaksi }}</td>
-                    <td>{{ $transaksi->tanggal_transaksi }}</td>
-                    <td>{{ $transaksi->pesanan->pelanggan->nama_pelanggan ?? '-' }}</td>
-                    <td>{{ $transaksi->user->nama ?? '-' }}</td>
-                    <td>{{ $transaksi->pembayaran->metode_pembayaran ?? '-' }}</td>
-                    <td>Rp {{ number_format($transaksi->total_bayar, 0, ',', '.') }}</td>
-                    <td>{{ $transaksi->status_transaksi }}</td>
-                    <td>
-                        <a href="{{ url('/struk/' . $transaksi->id_transaksi) }}"
-                        target="_blank"
-                        style="padding:8px 12px; background:#d35400; color:white;
-                                text-decoration:none; border-radius:5px; font-size:12px;">
-                            Cetak Struk
-                        </a>
-                    </td>
-                </tr>
-            @empty
-                <tr>
-                    <td colspan="9" class="empty">
-                        Belum ada data transaksi.
-                    </td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
+    </div>
+
+    {{-- Tabel transaksi --}}
+    <div class="print-area bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+
+        <div class="p-5 border-b border-slate-200">
+            <h2 class="font-bold text-slate-800">
+                Data Transaksi
+            </h2>
+
+            <p class="text-sm text-slate-500 mt-1">
+                Daftar transaksi penjualan Es Teh Nusantara.
+            </p>
+        </div>
+
+        <div class="overflow-x-auto">
+
+            <table class="w-full text-sm text-left">
+
+                <thead class="bg-emerald-50 text-emerald-800 uppercase text-xs">
+                    <tr>
+                        <th class="px-5 py-4">No</th>
+                        <th class="px-5 py-4">ID Transaksi</th>
+                        <th class="px-5 py-4">Tanggal</th>
+                        <th class="px-5 py-4">Pelanggan</th>
+                        <th class="px-5 py-4">Kasir</th>
+                        <th class="px-5 py-4">Pembayaran</th>
+                        <th class="px-5 py-4">Total Bayar</th>
+                        <th class="px-5 py-4">Status</th>
+                        <th class="no-print px-5 py-4">Aksi</th>
+                    </tr>
+                </thead>
+
+                <tbody class="divide-y divide-slate-100">
+
+                    @forelse ($transaksis as $transaksi)
+
+                        <tr class="hover:bg-emerald-50/40 transition">
+
+                            <td class="px-5 py-4 text-slate-500">
+                                {{ $loop->iteration }}
+                            </td>
+
+                            <td class="px-5 py-4 font-semibold text-slate-800">
+                                #{{ $transaksi->id_transaksi }}
+                            </td>
+
+                            <td class="px-5 py-4 text-slate-600 whitespace-nowrap">
+                                {{ \Carbon\Carbon::parse($transaksi->tanggal_transaksi)->format('d/m/Y H:i') }}
+                            </td>
+
+                            <td class="px-5 py-4 text-slate-700">
+                                {{ $transaksi->pesanan->pelanggan->nama_pelanggan ?? '-' }}
+                            </td>
+
+                            <td class="px-5 py-4 text-slate-700">
+                                {{ $transaksi->user->nama ?? '-' }}
+                            </td>
+
+                            <td class="px-5 py-4 text-slate-700">
+                                {{ $transaksi->pembayaran->metode_pembayaran ?? '-' }}
+                            </td>
+
+                            <td class="px-5 py-4 font-semibold text-slate-800 whitespace-nowrap">
+                                Rp {{ number_format($transaksi->total_bayar, 0, ',', '.') }}
+                            </td>
+
+                            <td class="px-5 py-4">
+                                <span class="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+                                    {{ $transaksi->status_transaksi }}
+                                </span>
+                            </td>
+
+                            <td class="no-print px-5 py-4">
+                                <a
+                                    href="{{ url('/struk/' . $transaksi->id_transaksi) }}"
+                                    target="_blank"
+                                    class="inline-flex rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition whitespace-nowrap">
+                                    Cetak Struk
+                                </a>
+                            </td>
+
+                        </tr>
+
+                    @empty
+
+                        <tr>
+                            <td colspan="9" class="px-5 py-12 text-center">
+
+                                <p class="font-medium text-slate-500">
+                                    Belum ada data transaksi.
+                                </p>
+
+                                <p class="text-xs text-slate-400 mt-1">
+                                    Silakan ubah filter atau lakukan transaksi terlebih dahulu.
+                                </p>
+
+                            </td>
+                        </tr>
+
+                    @endforelse
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
 
 </div>
-</body>
-</html>
+
+@endsection
