@@ -161,9 +161,9 @@
 
             <input type="hidden" name="keranjang_json" id="keranjangJson">
 
-            <button type="submit"
+            <button type="submit" id="btnProses"
                     class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl transition cursor-pointer">
-                Proses &amp; Cetak Struk
+                        Proses &amp; Cetak Struk
             </button>
         </form>
     </section>
@@ -285,11 +285,6 @@
             kartu.style.display = nama.includes(kataKunci) ? 'flex' : 'none';
         });
     }
-
-    id="btnProses"
-
-    document.getElementById('formTransaksi').addEventListener('submit', async function(e) {
-        e.preventDefault();
 
         if (keranjang.length === 0) {
             alert('Pilih minimal 1 minuman terlebih dahulu.');
