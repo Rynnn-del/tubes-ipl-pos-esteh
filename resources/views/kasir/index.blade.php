@@ -41,8 +41,8 @@
                 </div>
 
                 <div id="daftarMenu" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-                    @if(isset($menus) &&$menus->count() > 0)
-                        @foreach($menus as$menu)
+                    @if(isset($menus) && $menus->count() > 0)
+                        @foreach($menus as $menu)
                             @php
                                 $idMenu = $menu->id_menu ?? $menu->id;
                             @endphp

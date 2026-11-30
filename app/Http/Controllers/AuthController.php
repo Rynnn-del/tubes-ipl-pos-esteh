@@ -24,8 +24,9 @@ class AuthController extends Controller
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
 
-            // Sementara Admin & Kasir sama-sama diarahkan ke /kasir
-            // Nanti jika halaman dashboard Admin sudah jadi, tinggal bedakan berdasarkan Auth::user()->role
+            if (Auth::user()->role === 'Admin') {
+                return redirect('/menu');
+    }
             return redirect()->intended('/kasir');
         }
 
