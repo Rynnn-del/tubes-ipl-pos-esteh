@@ -36,6 +36,4 @@ Route::middleware(['auth', 'role:Admin'])->group(function () {
     // Route CRUD Menu & Stok (Nabila)
     Route::resource('menu', MenuController::class);
     Route::resource('stok', StokBahanBakuController::class);
-
-    // Nanti Alfa menaruh rute Dashboard Admin di dalam grup ini
 });
