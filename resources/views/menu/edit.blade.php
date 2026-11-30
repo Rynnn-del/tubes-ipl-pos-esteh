@@ -1,119 +1,111 @@
 
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title>Edit Menu</title>
+@extends('layouts.app')
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f5f6fa;
-            padding: 30px;
-        }
+@section('title', 'Edit Menu - POS Es Teh')
 
-        .container {
-            max-width: 600px;
-            margin: auto;
-            background: white;
-            padding: 25px;
-            border-radius: 12px;
-        }
+@section('content')
+<div class="max-w-2xl mx-auto">
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-900">Edit Menu Es Teh</h2>
+        <p class="text-sm text-slate-500 mt-1">
+            Ubah informasi menu yang sudah tersedia.
+        </p>
+    </div>
 
-        label {
-            display: block;
-            margin-top: 15px;
-        }
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
 
-        input, select {
-            width: 100%;
-            padding: 10px;
-            margin-top: 7px;
-            box-sizing: border-box;
-        }
+        @if($errors->any())
+            <div class="mb-5 p-4 rounded-lg bg-red-50 border border-red-200 text-red-700">
+                <ul class="list-disc list-inside text-sm">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
-        button, a {
-            display: inline-block;
-            margin-top: 20px;
-            padding: 10px 15px;
-            border: none;
-            border-radius: 5px;
-            text-decoration: none;
-            cursor: pointer;
-        }
+        <form action="{{ route('menu.update', $menu->id_menu) }}" method="POST">
+            @csrf
+            @method('PUT')
 
-        button {
-            background: #0d6efd;
-            color: white;
-        }
+            <div class="mb-5">
+                <label class="block text-sm font-medium text-slate-700 mb-2">
+                    Nama Menu
+                </label>
+                <input
+                    type="text"
+                    name="nama_menu"
+                    value="{{ old('nama_menu', $menu->nama_menu) }}"
+                    required
+                    class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                >
+            </div>
 
-        a {
-            background: #6c757d;
-            color: white;
-        }
+            <div class="mb-5">
+                <label class="block text-sm font-medium text-slate-700 mb-2">
+                    Kategori
+                </label>
+                <input
+                    type="text"
+                    name="kategori"
+                    value="{{ old('kategori', $menu->kategori) }}"
+                    required
+                    class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                >
+            </div>
 
-        .error {
-            color: red;
-        }
-    </style>
-</head>
+            <div class="mb-5">
+                <label class="block text-sm font-medium text-slate-700 mb-2">
+                    Harga
+                </label>
+                <input
+                    type="number"
+                    name="harga"
+                    min="0"
+                    step="0.01"
+                    value="{{ old('harga', $menu->harga) }}"
+                    required
+                    class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                >
+            </div>
 
-<body>
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-slate-700 mb-2">
+                    Status Menu
+                </label>
+                <select
+                    name="status_menu"
+                    required
+                    class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                >
+                    <option value="Tersedia"
+                        {{ old('status_menu', $menu->status_menu) == 'Tersedia' ? 'selected' : '' }}>
+                        Tersedia
+                    </option>
 
-<div class="container">
+                    <option value="Tidak Tersedia"
+                        {{ old('status_menu', $menu->status_menu) == 'Tidak Tersedia' ? 'selected' : '' }}>
+                        Tidak Tersedia
+                    </option>
+                </select>
+            </div>
 
-    <h2>Edit Menu Es Teh</h2>
+            <div class="flex items-center gap-3 pt-4 border-t border-slate-100">
+                <button
+                    type="submit"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-5 py-2.5 rounded-lg text-sm transition"
+                >
+                    Update Menu
+                </button>
 
-    @if($errors->any())
-        <ul class="error">
-            @foreach($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    @endif
-
-    <form action="{{ route('menu.update', $menu->id_menu) }}"
-          method="POST">
-
-        @csrf
-        @method('PUT')
-
-        <label>Nama Menu</label>
-        <input type="text" name="nama_menu"
-               value="{{ old('nama_menu', $menu->nama_menu) }}"
-               required>
-
-        <label>Kategori</label>
-        <input type="text" name="kategori"
-               value="{{ old('kategori', $menu->kategori) }}"
-               required>
-
-        <label>Harga</label>
-        <input type="number" name="harga"
-               min="0" step="0.01"
-               value="{{ old('harga', $menu->harga) }}"
-               required>
-
-        <label>Status Menu</label>
-        <select name="status_menu" required>
-            <option value="Tersedia"
-                {{ old('status_menu', $menu->status_menu) == 'Tersedia' ? 'selected' : '' }}>
-                Tersedia
-            </option>
-
-            <option value="Tidak Tersedia"
-                {{ old('status_menu', $menu->status_menu) == 'Tidak Tersedia' ? 'selected' : '' }}>
-                Tidak Tersedia
-            </option>
-        </select>
-
-        <button type="submit">Update Menu</button>
-
-        <a href="{{ route('menu.index') }}">Kembali</a>
-
-    </form>
-
+                <a
+                    href="{{ route('menu.index') }}"
+                    class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-5 py-2.5 rounded-lg text-sm transition"
+                >
+                    Kembali
+                </a>
+            </div>
+        </form>
+    </div>
 </div>
-
-</body>
-</html>
+@endsection
