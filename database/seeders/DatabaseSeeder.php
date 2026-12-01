@@ -37,23 +37,66 @@ class DatabaseSeeder extends Seeder
         // 2. Data Menu Es Teh
         Menu::create([
             'nama_menu' => 'Es Teh Original',
-            'kategori' => 'Minuman Dingin',
+            'kategori' => 'Original',
             'harga' => 5000,
-            'status_menu' => 'Tersedia'
+            'status_menu' => 'Tersedia',
+            'gambar' => 'images/menu/esteh-original.jpg'
         ]);
 
         Menu::create([
             'nama_menu' => 'Es Teh Kampul',
-            'kategori' => 'Minuman Dingin',
+            'kategori' => 'Teh Buah',
             'harga' => 7000,
-            'status_menu' => 'Tersedia'
+            'status_menu' => 'Tersedia',
+            'gambar' => 'images/menu/esteh-kampul.jpg'
         ]);
 
         Menu::create([
             'nama_menu' => 'Es Teh Susu',
-            'kategori' => 'Minuman Dingin',
+            'kategori' => 'Teh Susu',
             'harga' => 8000,
-            'status_menu' => 'Tersedia'
+            'status_menu' => 'Tersedia',
+            'gambar' => 'images/menu/esteh-susu.jpg'
+        ]);
+
+        Menu::create([
+            'nama_menu' => 'Es Teh Melati',
+            'kategori' => 'Original',
+            'harga' => 6000,
+            'status_menu' => 'Tersedia',
+            'gambar' => 'images/menu/esteh-melati.jpg'
+        ]);
+
+        Menu::create([
+            'nama_menu' => 'Es Teh Lemon',
+            'kategori' => 'Teh Buah',
+            'harga' => 8000,
+            'status_menu' => 'Tersedia',
+            'gambar' => 'images/menu/esteh-lemon.jpg'
+        ]);
+
+        Menu::create([
+            'nama_menu' => 'Es Teh Leci',
+            'kategori' => 'Teh Buah',
+            'harga' => 10000,
+            'status_menu' => 'Tersedia',
+            'gambar' => 'images/menu/esteh-leci.jpg'
+        ]);
+
+        Menu::create([
+            'nama_menu' => 'Es Teh Tarik',
+            'kategori' => 'Teh Susu',
+            'harga' => 10000,
+            'status_menu' => 'Tersedia',
+            'gambar' => 'images/menu/esteh-tarik.jpg'
+        ]);
+
+        Menu::create([
+            'nama_menu' => 'Thai Tea Original',
+            'kategori' => 'Teh Susu',
+            'harga' => 12000,
+            'status_menu' => 'Tersedia',
+            'gambar' => 'images/menu/thai-tea.jpg'
         ]);
 
         // 3. Data Stok Bahan Baku Awal
