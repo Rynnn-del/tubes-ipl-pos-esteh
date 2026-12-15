@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Menu;
 use App\Models\StokBahanBaku;
 use App\Models\Transaksi;
+use App\Models\Pesanan;
 use Carbon\Carbon;
 
 class DashboardController extends Controller
@@ -56,6 +57,14 @@ class DashboardController extends Controller
             $chartData[] = $row ? (float) $row->omzet : 0;
         }
 
+        // Antrean self-order yang belum selesai dibuat
+        $antreanMasuk = Pesanan::where('sumber_pesanan', 'self-order')
+            ->where('status_pesanan', 'Masuk')
+            ->count();
+        $antreanSiap = Pesanan::where('sumber_pesanan', 'self-order')
+            ->where('status_pesanan', 'Selesai')
+            ->count();
+
         return view('dashboard', compact(
             'hariIni',
             'omzetHariIni',
@@ -67,7 +76,9 @@ class DashboardController extends Controller
             'jumlahJenisBahan',
             'transaksiTerbaru',
             'chartLabels',
-            'chartData'
+            'chartData',
+            'antreanMasuk',
+            'antreanSiap'
         ));
     }
 }

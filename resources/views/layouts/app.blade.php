@@ -30,6 +30,10 @@
                        class="block px-4 py-2.5 rounded-lg transition {{ request()->is('stok*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
                         Stok Bahan Baku
                     </a>
+                    <a href="{{ url('/antrean') }}"
+                       class="block px-4 py-2.5 rounded-lg transition {{ request()->is('antrean*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
+                        Antrean Self-Order
+                    </a>
                     <a href="{{ url('/laporan/transaksi') }}"
                        class="block px-4 py-2.5 rounded-lg transition {{ request()->is('laporan*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
                         Laporan Penjualan
@@ -37,7 +41,11 @@
                     <div class="pt-3 mt-3 border-t border-slate-200">
                         <a href="{{ url('/kasir') }}"
                            class="block px-4 py-2.5 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition">
-                            Lihat Halaman Pelanggan
+                            Layar Kasir (Cash)
+                        </a>
+                        <a href="{{ url('/self-order') }}"
+                           class="block px-4 py-2.5 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition">
+                            Layar Self-Order (QRIS)
                         </a>
                     </div>
                 </nav>

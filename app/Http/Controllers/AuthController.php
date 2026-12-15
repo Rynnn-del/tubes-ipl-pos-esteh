@@ -24,10 +24,10 @@ class AuthController extends Controller
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
 
-            if (Auth::user()->role === 'Admin') {
-                return redirect('/menu');
-    }
-            return redirect()->intended('/kasir');
+            // Kalau login karena diarahkan dari halaman tertentu (mis. /kasir),
+            // kembali ke halaman itu. Selain itu Admin ke panel, Kasir ke layar kasir.
+            $tujuanBawaan = Auth::user()->role === 'Admin' ? '/menu' : '/kasir';
+            return redirect()->intended($tujuanBawaan);
         }
 
         return back()->withErrors([

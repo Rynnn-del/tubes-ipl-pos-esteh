@@ -127,7 +127,9 @@
         <div>ID Transaksi: #{{ $transaksi->id_transaksi }}</div>
         <div>Tanggal: {{ $transaksi->tanggal_transaksi }}</div>
         <div>Kasir: {{ $transaksi->user->nama ?? 'Self-Order' }}</div>
-        <div>Pelanggan: {{ $transaksi->pesanan->pelanggan->nama_pelanggan ?? 'Pelanggan Umum' }}</div>
+        <div>Pelanggan: <strong>{{ $transaksi->pesanan->pelanggan->nama_pelanggan ?? 'Pelanggan Umum' }}</strong></div>
+        <div>Nomor Pesanan: #{{ $transaksi->pesanan->id_pesanan ?? '-' }}</div>
+        <div>Sumber: {{ ($transaksi->pesanan->sumber_pesanan ?? 'kasir') === 'self-order' ? 'Self-Order (QRIS)' : 'Kasir (Cash)' }}</div>
     </div>
 
     <table>
@@ -173,7 +175,9 @@
     </div>
 
     <div class="actions">
-        <a href="{{ url('/kasir') }}" class="btn btn-back">Pesanan Baru</a>
+        @if(($transaksi->pesanan->sumber_pesanan ?? 'kasir') !== 'self-order')
+    <a href="{{ url('/kasir') }}" class="btn btn-back">Pesanan Baru</a>
+@endif
         <button onclick="window.print()" class="btn btn-print">Cetak Struk</button>
     </div>
 </div>

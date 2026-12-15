@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Pemesanan - Es Teh Nusantara</title>
+    <title>{{ ($mode ?? 'kasir') === 'self-order' ? 'Self-Order' : 'Kasir' }} - Es Teh Nusantara</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen">
@@ -19,23 +19,38 @@
                     </svg>
                 </div>
                 <div>
-                    <span class="block text-[11px] font-semibold uppercase tracking-wider text-emerald-600">Self-Order</span>
+                    <span class="block text-[11px] font-semibold uppercase tracking-wider text-emerald-600">{{ ($mode ?? 'kasir') === 'self-order' ? 'Self-Order · Bayar QRIS' : 'Kasir · Bayar Tunai' }}</span>
                     <h1 class="text-xl font-bold text-slate-900 leading-tight">Es Teh Nusantara</h1>
                 </div>
             </div>
 
-            @if(Auth::check() && Auth::user()->role === 'Admin')
-                <a href="{{ url('/menu') }}" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
-                    Kembali ke Panel Admin
-                </a>
-            @endif
+            <div class="flex items-center gap-2">
+                @if(($mode ?? 'kasir') === 'kasir')
+                    <a href="{{ url('/antrean') }}" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                         Antrean Self-Order<span id="badgeAntrean" class="hidden ml-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-red-500 text-white text-[11px] font-bold align-middle"></span>
+                    </a>
+                @endif
+                @if(Auth::check() && Auth::user()->role === 'Admin')
+                    <a href="{{ url('/menu') }}" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+                        Kembali ke Panel Admin
+                    </a>
+                @elseif(Auth::check())
+                    <span class="text-xs font-semibold text-slate-600">{{ Auth::user()->nama }} ({{ Auth::user()->role }})</span>
+                    <form method="POST" action="{{ url('/logout') }}">
+                        @csrf
+                        <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+                            Logout
+                        </button>
+                    </form>
+                @endif
+            </div>
         </div>
     </header>
 
     <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
         <div class="mb-6">
             <h2 class="text-2xl font-bold text-slate-900">Pilih Minuman</h2>
-            <p class="text-sm text-slate-500">Klik menu minuman untuk menambahkan ke daftar pesanan Anda.</p>
+            <p class="text-sm text-slate-500">{{ ($mode ?? 'kasir') === 'self-order' ? 'Pilih minuman, lalu bayar sendiri menggunakan QRIS.' : 'Input pesanan pelanggan, pembayaran tunai di kasir.' }}</p>
         </div>
 
         @php
@@ -140,291 +155,327 @@
                                         <p class="text-[11px] text-slate-500 mt-0.5">Stok: {{ $menu->stok }}</p>
                                     @endisset
                                 </div>
-                            </div>
+                                </div>
 
-                            <div class="px-3.5 pb-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between">
-                                <span class="font-bold text-emerald-700 text-sm">Rp {{ number_format($menu->harga, 0, ',', '.') }}</span>
-                                <span class="text-xs font-semibold text-emerald-600 group-hover:translate-x-0.5 transition">+ Pilih</span>
-                            </div>
-                        </div>
-                    @empty
-                        <p class="col-span-3 text-center text-sm text-slate-400 py-8">Belum ada menu yang tersedia.</p>
-                    @endforelse
+<div class="px-3.5 pb-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+    <span class="font-bold text-emerald-700 text-sm">Rp {{ number_format($menu->harga, 0, ',', '.') }}</span>
+    <span class="text-xs font-semibold text-emerald-600 group-hover:translate-x-0.5 transition">+ Pilih</span>
+</div>
+</div>
+@empty
+<p class="col-span-3 text-center text-sm text-slate-400 py-8">Belum ada menu yang tersedia.</p>
+@endforelse
+</div>
+</section>
+
+<section class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 sticky top-24">
+<div class="flex items-center justify-between pb-3 border-b border-slate-200">
+<h3 class="font-bold text-slate-900 text-base">Detail Pesanan</h3>
+<button type="button" onclick="resetKeranjang()" class="text-xs text-red-600 hover:underline font-medium cursor-pointer">Kosongkan</button>
+</div>
+
+<form id="formTransaksi" onsubmit="prosesTransaksi(event)" class="mt-4 space-y-4">
+<div>
+<label for="nama_pelanggan" class="block text-xs font-medium text-slate-600 mb-1">Nama Pelanggan (Opsional)</label>
+<input type="text" id="nama_pelanggan" name="nama_pelanggan" placeholder="Pelanggan Umum"
+   class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-emerald-600">
+</div>
+
+<div class="border border-slate-200 rounded-lg overflow-hidden">
+<table class="w-full text-left text-sm">
+<thead class="bg-slate-50 text-slate-600 text-xs border-b border-slate-200">
+    <tr>
+        <th class="py-2.5 px-3 font-semibold">Menu</th>
+        <th class="py-2.5 px-2 font-semibold text-center">Qty</th>
+        <th class="py-2.5 px-3 font-semibold text-right">Subtotal</th>
+    </tr>
+</thead>
+<tbody id="tabelKeranjang" class="divide-y divide-slate-100">
+    <tr><td colspan="3" class="py-8 text-center text-xs text-slate-400">Belum ada minuman yang dipilih.</td></tr>
+</tbody>
+</table>
+</div>
+
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1.5">Metode Pembayaran</label>
+@if(($mode ?? 'kasir') === 'self-order')
+<div class="flex items-center justify-center gap-2 border border-emerald-600 bg-emerald-50 text-emerald-700 rounded-lg py-2 text-sm font-semibold">
+    QRIS — bayar sendiri, tanpa ke kasir
+</div>
+@else
+<div class="flex items-center justify-center gap-2 border border-emerald-600 bg-emerald-50 text-emerald-700 rounded-lg py-2 text-sm font-semibold">
+    Tunai (Cash) — dibayar pelanggan di kasir
+</div>
+@endif
+</div>
+
+<div class="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
+<div class="flex justify-between items-center">
+<span class="text-sm font-medium text-slate-600">Total Bayar</span>
+<span id="tampilTotal" class="text-xl font-bold text-slate-900">Rp 0</span>
+</div>
+
+@if(($mode ?? 'kasir') === 'kasir')
+<div id="blokUangTunai" class="space-y-2">
+<label for="uangBayar" class="block text-xs font-medium text-slate-600 mb-1">Uang Diterima (Rp)</label>
+<input type="number" id="uangBayar" name="uang_bayar" oninput="hitungKembalian()" placeholder="0"
+       class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm font-semibold focus:outline-none focus:border-emerald-600">
+<div class="grid grid-cols-4 gap-1.5 mt-2">
+    <button type="button" onclick="isiNominal(totalHarga)" class="py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-lg hover:bg-slate-100 text-slate-700 cursor-pointer">Uang Pas</button>
+    <button type="button" onclick="isiNominal(10000)" class="py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-lg hover:bg-slate-100 text-slate-700 cursor-pointer">10.000</button>
+    <button type="button" onclick="isiNominal(20000)" class="py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-lg hover:bg-slate-100 text-slate-700 cursor-pointer">20.000</button>
+    <button type="button" onclick="isiNominal(50000)" class="py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-lg hover:bg-slate-100 text-slate-700 cursor-pointer">50.000</button>
+</div>
+<div class="flex justify-between items-center pt-2 border-t border-slate-200">
+    <span class="text-sm font-medium text-slate-600">Kembalian</span>
+    <span id="tampilKembalian" class="text-base font-bold text-emerald-700">Rp 0</span>
+</div>
+</div>
+
+@else
+<div id="infoQrisBox" class="pt-2 border-t border-slate-200 text-xs text-emerald-700 font-medium">
+Kode QRIS akan ditampilkan setelah klik tombol di bawah. Scan dan bayar dari aplikasi pembayaran Anda.
+</div>
+@endif
+</div>
+
+<button type="button" id="btnProses" onclick="prosesTransaksi()"
+class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl transition cursor-pointer">
+{{ ($mode ?? 'kasir') === 'self-order' ? 'Bayar dengan QRIS' : 'Proses & Cetak Struk' }}
+</button>
+</form>
+</section>
+</div>
+</main>
+
+@if(($mode ?? 'kasir') === 'self-order')
+<div id="modalQris" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+<div class="bg-white w-full max-w-sm rounded-2xl border border-slate-200 p-6 shadow-xl text-center">
+<span class="inline-block text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-700">Pembayaran Non-Tunai</span>
+<h3 class="text-lg font-bold text-slate-900 mt-2">Scan Kode QRIS</h3>
+<p class="text-xs text-slate-500 mt-0.5">Pelanggan: <span id="qrisNamaPelanggan" class="font-semibold text-slate-700">Pelanggan Umum</span></p>
+
+<div class="my-4 p-4 bg-slate-50 border border-slate-200 rounded-2xl inline-flex flex-col items-center">
+<svg class="w-44 h-44 text-slate-900" viewBox="0 0 100 100" fill="currentColor">
+<rect x="10" y="10" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
+<rect x="17" y="17" width="11" height="11"/>
+<rect x="65" y="10" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
+<rect x="72" y="17" width="11" height="11"/>
+<rect x="10" y="65" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
+<rect x="17" y="72" width="11" height="11"/>
+<rect x="45" y="12" width="10" height="10"/>
+<rect x="42" y="30" width="16" height="16"/>
+<rect x="12" y="45" width="15" height="10"/>
+<rect x="35" y="55" width="12" height="12"/>
+<rect x="55" y="50" width="15" height="10"/>
+<rect x="75" y="45" width="13" height="15"/>
+<rect x="45" y="72" width="12" height="16"/>
+<rect x="68" y="68" width="20" height="20"/>
+</svg>
+<span class="text-[11px] font-semibold text-slate-500 mt-2">NMID: ID1020260088991 • Es Teh Nusantara</span>
+</div>
+
+<div class="bg-emerald-50 border border-emerald-200 rounded-xl py-2.5 px-4 mb-5">
+<p class="text-xs text-emerald-700">Total Tagihan QRIS</p>
+<p id="qrisTotalTagihan" class="text-xl font-bold text-emerald-800">Rp 0</p>
+</div>
+
+<div class="grid grid-cols-2 gap-2.5">
+<button type="button" onclick="toggleModalQris(false)" class="py-2.5 px-4 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition cursor-pointer">Batal</button>
+<button type="button" onclick="konfirmasiQris()" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">Konfirmasi Sudah Bayar</button>
+</div>
+</div>
+</div>
+@endif
+
+<script>
+const MODE = @json($mode ?? 'kasir');
+const METODE_BAYAR = MODE === 'self-order' ? 'QRIS' : 'Cash';
+const URL_BAYAR = MODE === 'self-order' ? "{{ url('/self-order/bayar') }}" : "{{ url('/kasir/bayar') }}";
+let keranjang = [], totalHarga = 0, kategoriAktif = 'semua', qrisTerkonfirmasi = false;
+const $ = id => document.getElementById(id);
+const formatRupiah = n => 'Rp ' + n.toLocaleString('id-ID');
+
+function tambahPesanan({ id, nama, harga }) {
+const idNum = +id;
+const item = keranjang.find(i => i.id === idNum);
+item ? item.qty++ : keranjang.push({ id: idNum, nama, harga: +harga, qty: 1 });
+renderKeranjang();
+}
+
+function ubahQty(idx, delta) {
+keranjang[idx].qty += delta;
+if (keranjang[idx].qty <= 0) keranjang.splice(idx, 1);
+renderKeranjang();
+}
+
+function resetKeranjang() {
+keranjang = [];
+if ($('uangBayar')) $('uangBayar').value = '';
+renderKeranjang();
+}
+
+function renderKeranjang() {
+totalHarga = keranjang.reduce((sum, i) => sum + i.harga * i.qty, 0);
+$('tampilTotal').innerText = formatRupiah(totalHarga);
+
+$('tabelKeranjang').innerHTML = keranjang.length
+    ? keranjang.map((item, idx) => `
+        <tr>
+            <td class="py-2.5 px-3">
+                <p class="font-medium text-slate-800 text-xs">${item.nama}</p>
+                <p class="text-[11px] text-slate-500">${formatRupiah(item.harga)}</p>
+            </td>
+            <td class="py-2.5 px-2 text-center">
+                <div class="inline-flex items-center border border-slate-200 rounded">
+                    <button type="button" onclick="ubahQty(${idx}, -1)" class="px-2 py-0.5 text-slate-600 hover:bg-slate-100">-</button>
+                    <span class="px-2 text-xs font-semibold">${item.qty}</span>
+                    <button type="button" onclick="ubahQty(${idx}, 1)" class="px-2 py-0.5 text-slate-600 hover:bg-slate-100">+</button>
                 </div>
-            </section>
+            </td>
+            <td class="py-2.5 px-3 text-right font-semibold text-xs text-slate-800">${formatRupiah(item.harga * item.qty)}</td>
+        </tr>`).join('')
+    : '<tr><td colspan="3" class="py-8 text-center text-xs text-slate-400">Belum ada minuman yang dipilih.</td></tr>';
 
-            <section class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 sticky top-24">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-200">
-                    <h3 class="font-bold text-slate-900 text-base">Detail Pesanan</h3>
-                    <button type="button" onclick="resetKeranjang()" class="text-xs text-red-600 hover:underline font-medium cursor-pointer">Kosongkan</button>
-                </div>
+hitungKembalian();
+}
 
-                <form id="formTransaksi" onsubmit="prosesTransaksi(event)" class="mt-4 space-y-4">
-                    <div>
-                        <label for="nama_pelanggan" class="block text-xs font-medium text-slate-600 mb-1">Nama Pelanggan (Opsional)</label>
-                        <input type="text" id="nama_pelanggan" name="nama_pelanggan" placeholder="Pelanggan Umum"
-                               class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-emerald-600">
-                    </div>
+function hitungKembalian() {
+if (!$('uangBayar')) return; // mode self-order tidak ada uang tunai
+const bayar = +$('uangBayar').value || 0;
+const selisih = bayar - totalHarga;
+const el = $('tampilKembalian');
 
-                    <div class="border border-slate-200 rounded-lg overflow-hidden">
-                        <table class="w-full text-left text-sm">
-                            <thead class="bg-slate-50 text-slate-600 text-xs border-b border-slate-200">
-                                <tr>
-                                    <th class="py-2.5 px-3 font-semibold">Menu</th>
-                                    <th class="py-2.5 px-2 font-semibold text-center">Qty</th>
-                                    <th class="py-2.5 px-3 font-semibold text-right">Subtotal</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tabelKeranjang" class="divide-y divide-slate-100">
-                                <tr><td colspan="3" class="py-8 text-center text-xs text-slate-400">Belum ada minuman yang dipilih.</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
+if (!bayar) {
+    el.innerText = 'Rp 0';
+    el.className = 'text-base font-bold text-emerald-700';
+} else if (selisih < 0) {
+    el.innerText = 'Uang kurang ' + formatRupiah(Math.abs(selisih));
+    el.className = 'text-sm font-bold text-red-600';
+} else {
+    el.innerText = formatRupiah(selisih);
+    el.className = 'text-base font-bold text-emerald-700';
+}
+}
 
-                    <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1.5">Metode Pembayaran</label>
-                        <div class="grid grid-cols-2 gap-2 text-sm">
-                            <label class="flex items-center justify-center gap-2 border border-slate-300 rounded-lg py-2 cursor-pointer has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-700 font-medium">
-                                <input type="radio" name="metode_pembayaran" value="Cash" checked onchange="ubahMetodeBayar()" class="accent-emerald-600">
-                                <span>Tunai</span>
-                            </label>
-                            <label class="flex items-center justify-center gap-2 border border-slate-300 rounded-lg py-2 cursor-pointer has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-700 font-medium">
-                                <input type="radio" name="metode_pembayaran" value="QRIS" onchange="ubahMetodeBayar()" class="accent-emerald-600">
-                                <span>QRIS</span>
-                            </label>
-                        </div>
-                    </div>
+function isiNominal(nominal) {
+$('uangBayar').value = nominal;
+hitungKembalian();
+}
 
-                    <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
-                        <div class="flex justify-between items-center">
-                            <span class="text-sm font-medium text-slate-600">Total Bayar</span>
-                            <span id="tampilTotal" class="text-xl font-bold text-slate-900">Rp 0</span>
-                        </div>
+function pilihKategori(kategori, tombol) {
+kategoriAktif = kategori;
+document.querySelectorAll('.btn-kategori').forEach(b => {
+    b.className = 'btn-kategori px-3.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition capitalize cursor-pointer';
+});
+tombol.className = 'btn-kategori px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white shadow-sm transition capitalize cursor-pointer';
+filterMenu();
+}
 
-                        <div id="blokUangTunai" class="space-y-2">
-                            <label for="uangBayar" class="block text-xs font-medium text-slate-600 mb-1">Uang Diterima (Rp)</label>
-                            <input type="number" id="uangBayar" name="uang_bayar" oninput="hitungKembalian()" placeholder="0"
-                                   class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm font-semibold focus:outline-none focus:border-emerald-600">
-                            <div class="grid grid-cols-4 gap-1.5 mt-2">
-                                <button type="button" onclick="isiNominal(totalHarga)" class="py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-lg hover:bg-slate-100 text-slate-700 cursor-pointer">Uang Pas</button>
-                                <button type="button" onclick="isiNominal(10000)" class="py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-lg hover:bg-slate-100 text-slate-700 cursor-pointer">10.000</button>
-                                <button type="button" onclick="isiNominal(20000)" class="py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-lg hover:bg-slate-100 text-slate-700 cursor-pointer">20.000</button>
-                                <button type="button" onclick="isiNominal(50000)" class="py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-lg hover:bg-slate-100 text-slate-700 cursor-pointer">50.000</button>
-                            </div>
-                            <div class="flex justify-between items-center pt-2 border-t border-slate-200">
-                                <span class="text-sm font-medium text-slate-600">Kembalian</span>
-                                <span id="tampilKembalian" class="text-base font-bold text-emerald-700">Rp 0</span>
-                            </div>
-                        </div>
+function filterMenu() {
+const q = $('inputCari').value.toLowerCase();
+document.querySelectorAll('.kartu-menu').forEach(k => {
+    const match = k.dataset.search.includes(q) && (kategoriAktif === 'semua' || k.dataset.kategori === kategoriAktif);
+    k.style.display = match ? 'flex' : 'none';
+});
+}
 
-                        <div id="infoQrisBox" class="hidden pt-2 border-t border-slate-200 text-xs text-emerald-700 font-medium">
-                            Kode QRIS akan ditampilkan otomatis setelah klik tombol di bawah.
-                        </div>
-                    </div>
+function toggleModalQris(show, nama = 'Pelanggan Umum') {
+if (show) {
+    $('qrisNamaPelanggan').innerText = nama;
+    $('qrisTotalTagihan').innerText = formatRupiah(totalHarga);
+}
+$('modalQris').classList.toggle('hidden', !show);
+$('modalQris').classList.toggle('flex', show);
+}
 
-                    <button type="button" id="btnProses" onclick="prosesTransaksi()"
-                            class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl transition cursor-pointer">
-                        Proses &amp; Cetak Struk
-                    </button>
-                </form>
-            </section>
-        </div>
-    </main>
+function konfirmasiQris() {
+qrisTerkonfirmasi = true;
+toggleModalQris(false);
+prosesTransaksi();
+}
 
-    <div id="modalQris" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-        <div class="bg-white w-full max-w-sm rounded-2xl border border-slate-200 p-6 shadow-xl text-center">
-            <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-700">Pembayaran Non-Tunai</span>
-            <h3 class="text-lg font-bold text-slate-900 mt-2">Scan Kode QRIS</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Pelanggan: <span id="qrisNamaPelanggan" class="font-semibold text-slate-700">Pelanggan Umum</span></p>
+async function prosesTransaksi(e) {
+if (e) e.preventDefault();
+if (!keranjang.length) return alert('Pilih minimal 1 minuman terlebih dahulu.');
 
-            <div class="my-4 p-4 bg-slate-50 border border-slate-200 rounded-2xl inline-flex flex-col items-center">
-                <svg class="w-44 h-44 text-slate-900" viewBox="0 0 100 100" fill="currentColor">
-                    <rect x="10" y="10" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
-                    <rect x="17" y="17" width="11" height="11"/>
-                    <rect x="65" y="10" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
-                    <rect x="72" y="17" width="11" height="11"/>
-                    <rect x="10" y="65" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
-                    <rect x="17" y="72" width="11" height="11"/>
-                    <rect x="45" y="12" width="10" height="10"/>
-                    <rect x="42" y="30" width="16" height="16"/>
-                    <rect x="12" y="45" width="15" height="10"/>
-                    <rect x="35" y="55" width="12" height="12"/>
-                    <rect x="55" y="50" width="15" height="10"/>
-                    <rect x="75" y="45" width="13" height="15"/>
-                    <rect x="45" y="72" width="12" height="16"/>
-                    <rect x="68" y="68" width="20" height="20"/>
-                </svg>
-                <span class="text-[11px] font-semibold text-slate-500 mt-2">NMID: ID1020260088991 • Es Teh Nusantara</span>
-            </div>
+const metode = METODE_BAYAR;
+const namaPelanggan = $('nama_pelanggan').value.trim() || 'Pelanggan Umum';
+let nominalBayar = $('uangBayar') ? (+$('uangBayar').value || 0) : 0;
 
-            <div class="bg-emerald-50 border border-emerald-200 rounded-xl py-2.5 px-4 mb-5">
-                <p class="text-xs text-emerald-700">Total Tagihan QRIS</p>
-                <p id="qrisTotalTagihan" class="text-xl font-bold text-emerald-800">Rp 0</p>
-            </div>
+if (metode === 'QRIS') {
+    if (!qrisTerkonfirmasi) return toggleModalQris(true, namaPelanggan);
+    qrisTerkonfirmasi = false;
+    nominalBayar = totalHarga;
+} else if (nominalBayar < totalHarga) {
+    return alert('Uang yang diterima masih kurang dari total bayar.');
+}
 
-            <div class="grid grid-cols-2 gap-2.5">
-                <button type="button" onclick="toggleModalQris(false)" class="py-2.5 px-4 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition cursor-pointer">Batal</button>
-                <button type="button" onclick="konfirmasiQris()" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">Konfirmasi Sudah Bayar</button>
-            </div>
-        </div>
-    </div>
+const btn = $('btnProses');
+btn.disabled = true;
+btn.innerText = 'Memproses...';
 
-    <script>
-        let keranjang = [], totalHarga = 0, kategoriAktif = 'semua', qrisTerkonfirmasi = false;
-        const $ = id => document.getElementById(id);
-        const formatRupiah = n => 'Rp ' + n.toLocaleString('id-ID');
+try {
+    const res = await fetch(URL_BAYAR, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+            nama_pelanggan: namaPelanggan,
+            total_harga: totalHarga,
+            metode_pembayaran: metode,
+            nominal_bayar: nominalBayar,
+            items: keranjang.map(({ id, qty, harga }) => ({ id_menu: id, jumlah: qty, harga }))
+        })
+    });
+    const data = await res.json();
+    if (data.status === 'sukses') return window.location.href = `/struk/${data.id_transaksi}`;
 
-        function tambahPesanan({ id, nama, harga }) {
-            const idNum = +id;
-            const item = keranjang.find(i => i.id === idNum);
-            item ? item.qty++ : keranjang.push({ id: idNum, nama, harga: +harga, qty: 1 });
-            renderKeranjang();
-        }
-
-        function ubahQty(idx, delta) {
-            keranjang[idx].qty += delta;
-            if (keranjang[idx].qty <= 0) keranjang.splice(idx, 1);
-            renderKeranjang();
-        }
-
-        function resetKeranjang() {
-            keranjang = [];
-            $('uangBayar').value = '';
-            renderKeranjang();
-        }
-
-        function renderKeranjang() {
-            totalHarga = keranjang.reduce((sum, i) => sum + i.harga * i.qty, 0);
-            $('tampilTotal').innerText = formatRupiah(totalHarga);
-
-            $('tabelKeranjang').innerHTML = keranjang.length
-                ? keranjang.map((item, idx) => `
-                    <tr>
-                        <td class="py-2.5 px-3">
-                            <p class="font-medium text-slate-800 text-xs">${item.nama}</p>
-                            <p class="text-[11px] text-slate-500">${formatRupiah(item.harga)}</p>
-                        </td>
-                        <td class="py-2.5 px-2 text-center">
-                            <div class="inline-flex items-center border border-slate-200 rounded">
-                                <button type="button" onclick="ubahQty(${idx}, -1)" class="px-2 py-0.5 text-slate-600 hover:bg-slate-100">-</button>
-                                <span class="px-2 text-xs font-semibold">${item.qty}</span>
-                                <button type="button" onclick="ubahQty(${idx}, 1)" class="px-2 py-0.5 text-slate-600 hover:bg-slate-100">+</button>
-                            </div>
-                        </td>
-                        <td class="py-2.5 px-3 text-right font-semibold text-xs text-slate-800">${formatRupiah(item.harga * item.qty)}</td>
-                    </tr>`).join('')
-                : '<tr><td colspan="3" class="py-8 text-center text-xs text-slate-400">Belum ada minuman yang dipilih.</td></tr>';
-
-            hitungKembalian();
-        }
-
-        function hitungKembalian() {
-            const bayar = +$('uangBayar').value || 0;
-            const selisih = bayar - totalHarga;
-            const el = $('tampilKembalian');
-
-            if (!bayar) {
-                el.innerText = 'Rp 0';
-                el.className = 'text-base font-bold text-emerald-700';
-            } else if (selisih < 0) {
-                el.innerText = 'Uang kurang ' + formatRupiah(Math.abs(selisih));
-                el.className = 'text-sm font-bold text-red-600';
-            } else {
-                el.innerText = formatRupiah(selisih);
-                el.className = 'text-base font-bold text-emerald-700';
+    alert('Gagal menyimpan transaksi: ' + (data.pesan || data.message || 'Terjadi kesalahan'));
+} catch (err) {
+    alert('Gagal terhubung ke server: ' + err.message);
+} finally {
+    btn.disabled = false;
+    btn.innerText = MODE === 'self-order' ? 'Bayar dengan QRIS' : 'Proses & Cetak Struk';
+}
+}
+</script>
+<script>
+    // Lencana notifikasi pesanan self-order masuk + bunyi ding
+    let jumlahAntreanTerakhir = null;
+    function bunyiDing() {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.15, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.4);
+        } catch (e) {}
+    }
+    async function cekAntrean() {
+        try {
+            const res = await fetch('{{ url('/antrean/data') }}', { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) return;
+            const data = await res.json();
+            const masuk = (data.antrean || []).filter(p => p.status === 'Masuk').length;
+            const badge = document.getElementById('badgeAntrean');
+            if (badge) {
+                badge.textContent = masuk;
+                badge.classList.toggle('hidden', masuk === 0);
             }
-        }
-
-        function isiNominal(nominal) {
-            $('uangBayar').value = nominal;
-            hitungKembalian();
-        }
-
-        function pilihKategori(kategori, tombol) {
-            kategoriAktif = kategori;
-            document.querySelectorAll('.btn-kategori').forEach(b => {
-                b.className = 'btn-kategori px-3.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition capitalize cursor-pointer';
-            });
-            tombol.className = 'btn-kategori px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white shadow-sm transition capitalize cursor-pointer';
-            filterMenu();
-        }
-
-        function filterMenu() {
-            const q = $('inputCari').value.toLowerCase();
-            document.querySelectorAll('.kartu-menu').forEach(k => {
-                const match = k.dataset.search.includes(q) && (kategoriAktif === 'semua' || k.dataset.kategori === kategoriAktif);
-                k.style.display = match ? 'flex' : 'none';
-            });
-        }
-
-        function ubahMetodeBayar() {
-            const isQris = document.querySelector('input[name="metode_pembayaran"]:checked').value === 'QRIS';
-            $('blokUangTunai').classList.toggle('hidden', isQris);
-            $('infoQrisBox').classList.toggle('hidden', !isQris);
-        }
-
-        function toggleModalQris(show, nama = 'Pelanggan Umum') {
-            if (show) {
-                $('qrisNamaPelanggan').innerText = nama;
-                $('qrisTotalTagihan').innerText = formatRupiah(totalHarga);
-            }
-            $('modalQris').classList.toggle('hidden', !show);
-            $('modalQris').classList.toggle('flex', show);
-        }
-
-        function konfirmasiQris() {
-            qrisTerkonfirmasi = true;
-            toggleModalQris(false);
-            prosesTransaksi();
-        }
-
-        async function prosesTransaksi(e) {
-            if (e) e.preventDefault();
-            if (!keranjang.length) return alert('Pilih minimal 1 minuman terlebih dahulu.');
-
-            const metode = document.querySelector('input[name="metode_pembayaran"]:checked').value;
-            const namaPelanggan = $('nama_pelanggan').value.trim() || 'Pelanggan Umum';
-            let nominalBayar = +$('uangBayar').value || 0;
-
-            if (metode === 'QRIS') {
-                if (!qrisTerkonfirmasi) return toggleModalQris(true, namaPelanggan);
-                qrisTerkonfirmasi = false;
-                nominalBayar = totalHarga;
-            } else if (nominalBayar < totalHarga) {
-                return alert('Uang yang diterima masih kurang dari total bayar.');
-            }
-
-            const btn = $('btnProses');
-            btn.disabled = true;
-            btn.innerText = 'Memproses...';
-
-            try {
-                const res = await fetch("{{ url('/kasir/bayar') }}", {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        nama_pelanggan: namaPelanggan,
-                        total_harga: totalHarga,
-                        metode_pembayaran: metode,
-                        nominal_bayar: nominalBayar,
-                        items: keranjang.map(({ id, qty, harga }) => ({ id_menu: id, jumlah: qty, harga }))
-                    })
-                });
-                const data = await res.json();
-                if (data.status === 'sukses') return window.location.href = `/struk/${data.id_transaksi}`;
-
-                alert('Gagal menyimpan transaksi: ' + (data.pesan || data.message || 'Terjadi kesalahan'));
-            } catch (err) {
-                alert('Gagal terhubung ke server: ' + err.message);
-            } finally {
-                btn.disabled = false;
-                btn.innerText = 'Proses & Cetak Struk';
-            }
-        }
-    </script>
+            if (jumlahAntreanTerakhir !== null && masuk > jumlahAntreanTerakhir) bunyiDing();
+            jumlahAntreanTerakhir = masuk;
+        } catch (e) {}
+    }
+    cekAntrean();
+    setInterval(cekAntrean, 10000);
+</script>
 </body>
 </html>

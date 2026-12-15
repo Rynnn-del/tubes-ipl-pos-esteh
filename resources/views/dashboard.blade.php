@@ -23,6 +23,19 @@
         </a>
     </div>
 
+    @if(($antreanMasuk ?? 0) > 0 || ($antreanSiap ?? 0) > 0)
+        <a href="{{ url('/antrean') }}" class="block mb-6 bg-emerald-50 border border-emerald-200 rounded-xl px-5 py-4 hover:bg-emerald-100 transition">
+            <p class="text-sm font-bold text-emerald-800">Antrean Self-Order</p>
+            <p class="text-sm text-emerald-700 mt-0.5">
+                {{ $antreanMasuk }} pesanan masuk menunggu dibuat
+                @if(($antreanSiap ?? 0) > 0)
+                    &middot; {{ $antreanSiap }} pesanan selesai, siap dipanggil namanya
+                @endif
+                — klik untuk membuka antrean.
+            </p>
+        </a>
+    @endif
+
     <!-- 4 Kartu Ringkasan -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
 
@@ -126,111 +139,111 @@
                         <th class="px-5 py-4 font-semibold">Pelanggan</th>
                         <th class="px-5 py-4 font-semibold">Metode</th>
                         <th class="px-5 py-4 font-semibold">Total</th>
-                        <th class="px-5 py-4 font-semibold">Status</th>
-                    </tr>
-                </thead>
+<th class="px-5 py-4 font-semibold">Status</th>
+</tr>
+</thead>
 
-                <tbody class="divide-y divide-slate-100">
+<tbody class="divide-y divide-slate-100">
 
-                    @forelse($transaksiTerbaru as $transaksi)
-                        <tr class="hover:bg-emerald-50/40 transition">
+@forelse($transaksiTerbaru as $transaksi)
+<tr class="hover:bg-emerald-50/40 transition">
 
-                            <td class="px-5 py-4 text-slate-500">
-                                {{ $loop->iteration }}
-                            </td>
+    <td class="px-5 py-4 text-slate-500">
+        {{ $loop->iteration }}
+    </td>
 
-                            <td class="px-5 py-4 font-semibold text-slate-800">
-                                #{{ $transaksi->id_transaksi }}
-                            </td>
+    <td class="px-5 py-4 font-semibold text-slate-800">
+        #{{ $transaksi->id_transaksi }}
+    </td>
 
-                            <td class="px-5 py-4 text-slate-600">
-                                {{ \Carbon\Carbon::parse($transaksi->tanggal_transaksi)->format('d M Y, H:i') }}
-                            </td>
+    <td class="px-5 py-4 text-slate-600">
+        {{ \Carbon\Carbon::parse($transaksi->tanggal_transaksi)->format('d M Y, H:i') }}
+    </td>
 
-                            <td class="px-5 py-4 text-slate-600">
-                                {{ $transaksi->pesanan?->pelanggan?->nama_pelanggan ?? '-' }}
-                            </td>
+    <td class="px-5 py-4 text-slate-600">
+        {{ $transaksi->pesanan?->pelanggan?->nama_pelanggan ?? '-' }}
+    </td>
 
-                            <td class="px-5 py-4 text-slate-600">
-                                {{ $transaksi->pembayaran?->metode_pembayaran ?? '-' }}
-                            </td>
+    <td class="px-5 py-4 text-slate-600">
+        {{ $transaksi->pembayaran?->metode_pembayaran ?? '-' }}
+    </td>
 
-                            <td class="px-5 py-4 font-medium text-slate-800">
-                                Rp {{ number_format($transaksi->total_bayar, 0, ',', '.') }}
-                            </td>
+    <td class="px-5 py-4 font-medium text-slate-800">
+        Rp {{ number_format($transaksi->total_bayar, 0, ',', '.') }}
+    </td>
 
-                            <td class="px-5 py-4">
-                                @if($transaksi->status_transaksi == 'Lunas')
-                                    <span class="inline-flex px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold">
-                                        Lunas
-                                    </span>
-                                @else
-                                    <span class="inline-flex px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-semibold">
-                                        {{ $transaksi->status_transaksi }}
-                                    </span>
-                                @endif
-                            </td>
+    <td class="px-5 py-4">
+        @if($transaksi->status_transaksi == 'Lunas')
+            <span class="inline-flex px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold">
+                Lunas
+            </span>
+        @else
+            <span class="inline-flex px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-semibold">
+                {{ $transaksi->status_transaksi }}
+            </span>
+        @endif
+    </td>
 
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" class="px-5 py-10 text-center text-slate-500">
-                                Belum ada transaksi.
-                            </td>
-                        </tr>
-                    @endforelse
+</tr>
+@empty
+<tr>
+    <td colspan="7" class="px-5 py-10 text-center text-slate-500">
+        Belum ada transaksi.
+    </td>
+</tr>
+@endforelse
 
-                </tbody>
-            </table>
-        </div>
+</tbody>
+</table>
+</div>
 
-    </div>
+</div>
 
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
-    const ctx = document.getElementById('grafikPenjualan');
-    new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: @json($chartLabels),
-            datasets: [{
-                label: 'Omzet (Rp)',
-                data: @json($chartData),
-                borderColor: '#059669',
-                backgroundColor: 'rgba(5, 150, 105, 0.12)',
-                fill: true,
-                tension: 0.35,
-                pointBackgroundColor: '#059669',
-                pointRadius: 4,
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false },
-                tooltip: {
-                    callbacks: {
-                        label: function (item) {
-                            return 'Rp ' + item.parsed.y.toLocaleString('id-ID');
-                        }
-                    }
-                }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: {
-                        callback: function (value) {
-                            return 'Rp ' + value.toLocaleString('id-ID');
-                        }
-                    }
-                }
-            }
-        }
-    });
+const ctx = document.getElementById('grafikPenjualan');
+new Chart(ctx, {
+type: 'line',
+data: {
+labels: @json($chartLabels),
+datasets: [{
+label: 'Omzet (Rp)',
+data: @json($chartData),
+borderColor: '#059669',
+backgroundColor: 'rgba(5, 150, 105, 0.12)',
+fill: true,
+tension: 0.35,
+pointBackgroundColor: '#059669',
+pointRadius: 4,
+}]
+},
+options: {
+responsive: true,
+maintainAspectRatio: false,
+plugins: {
+legend: { display: false },
+tooltip: {
+callbacks: {
+label: function (item) {
+    return 'Rp ' + item.parsed.y.toLocaleString('id-ID');
+}
+}
+}
+},
+scales: {
+y: {
+beginAtZero: true,
+ticks: {
+callback: function (value) {
+    return 'Rp ' + value.toLocaleString('id-ID');
+}
+}
+}
+}
+}
+});
 </script>
 
 @endsection
